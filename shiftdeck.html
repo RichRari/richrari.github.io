@@ -1,0 +1,1179 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><title>ShiftDeck — SOC Analyst Shift Simulator</title><meta name="description" content="ShiftDeck: a daily SOC analyst shift simulator by Farrad &quot;Rari&quot; Smith. Practice triage, log search and handoffs with simulated data."><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>ShiftDeck — Daily Monitoring Practice</title>
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  :root {
+    --surface: #eef0f5;
+    --panel: #ffffff;
+    --panel-2: #f6f7fb;
+    --line: #dde1ea;
+    --line-strong: #c3c9d6;
+    --ink: #171b26;
+    --ink-soft: #565f77;
+    --ink-faint: #8891a3;
+    --accent-metrics: #0d9488;
+    --accent-metrics-ink: #0a6b62;
+    --accent-incidents: #2563eb;
+    --accent-incidents-ink: #1d4ed8;
+    --accent-logsearch: #b45309;
+    --accent-logsearch-ink: #92400e;
+    --accent-glossary: #475569;
+    --good: #16a34a;
+    --warning: #b58900;
+    --serious: #ea580c;
+    --critical: #dc2626;
+    --shadow: 0 1px 2px rgba(23,27,38,0.07), 0 10px 28px -14px rgba(23,27,38,0.16);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #10151f;
+      --panel: #171d2b;
+      --panel-2: #131826;
+      --line: #29324a;
+      --line-strong: #3a4560;
+      --ink: #e9edf6;
+      --ink-soft: #99a2ba;
+      --ink-faint: #6d7690;
+      --accent-metrics: #14b8a6;
+      --accent-metrics-ink: #5eead4;
+      --accent-incidents: #5b93f5;
+      --accent-incidents-ink: #93b8fb;
+      --accent-logsearch: #e08a2e;
+      --accent-logsearch-ink: #f0ab5c;
+      --accent-glossary: #93a0bd;
+      --good: #3fbf6a;
+      --warning: #dab23d;
+      --serious: #f0864a;
+      --critical: #f16565;
+      --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 14px 32px -16px rgba(0,0,0,0.65);
+    }
+  }
+  :root[data-theme="dark"] {
+    --surface: #10151f; --panel: #171d2b; --panel-2: #131826; --line: #29324a; --line-strong: #3a4560;
+    --ink: #e9edf6; --ink-soft: #99a2ba; --ink-faint: #6d7690;
+    --accent-metrics: #14b8a6; --accent-metrics-ink: #5eead4;
+    --accent-incidents: #5b93f5; --accent-incidents-ink: #93b8fb;
+    --accent-logsearch: #e08a2e; --accent-logsearch-ink: #f0ab5c;
+    --accent-glossary: #93a0bd;
+    --good: #3fbf6a; --warning: #dab23d; --serious: #f0864a; --critical: #f16565;
+    --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 14px 32px -16px rgba(0,0,0,0.65);
+  }
+  :root[data-theme="light"] {
+    --surface: #eef0f5; --panel: #ffffff; --panel-2: #f6f7fb; --line: #dde1ea; --line-strong: #c3c9d6;
+    --ink: #171b26; --ink-soft: #565f77; --ink-faint: #8891a3;
+    --accent-metrics: #0d9488; --accent-metrics-ink: #0a6b62;
+    --accent-incidents: #2563eb; --accent-incidents-ink: #1d4ed8;
+    --accent-logsearch: #b45309; --accent-logsearch-ink: #92400e;
+    --accent-glossary: #475569;
+    --good: #16a34a; --warning: #b58900; --serious: #ea580c; --critical: #dc2626;
+    --shadow: 0 1px 2px rgba(23,27,38,0.07), 0 10px 28px -14px rgba(23,27,38,0.16);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { text-wrap: balance; margin: 0; }
+  ::selection { background: color-mix(in srgb, var(--accent-incidents) 30%, transparent); }
+  :focus-visible { outline: 2px solid var(--accent-incidents); outline-offset: 2px; }
+  button, input, textarea { font-family: inherit; }
+  table { border-collapse: collapse; }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  .app { min-height: 100%; display: flex; flex-direction: column; }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 18px;
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { display: flex; align-items: baseline; gap: 8px; margin-right: auto; }
+  .brand .mark {
+    font-family: var(--font-mono); font-weight: 700; font-size: 15px; letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+  .brand .mark span { color: var(--accent-incidents); }
+  .brand .tag { font-size: 11.5px; color: var(--ink-faint); letter-spacing: 0.02em; }
+
+  .stat-chip {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel-2); font-size: 12px; color: var(--ink-soft); white-space: nowrap;
+  }
+  .stat-chip b { color: var(--ink); font-weight: 700; }
+  .stat-chip .flame { color: var(--serious); }
+
+  .clock {
+    display: flex; align-items: center; gap: 10px;
+    padding: 5px 6px 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2);
+  }
+  .clock .time { font-family: var(--font-mono); font-size: 13px; font-weight: 600; min-width: 62px; }
+  .clock .goal { font-size: 11px; color: var(--ink-faint); }
+  .icon-btn {
+    appearance: none; border: none; cursor: pointer; border-radius: 999px;
+    width: 26px; height: 26px; display: grid; place-items: center;
+    background: var(--panel); border: 1px solid var(--line-strong); color: var(--ink);
+  }
+  .icon-btn:hover { background: var(--surface); }
+
+  .btn {
+    appearance: none; border: 1px solid var(--line-strong); background: var(--panel);
+    color: var(--ink); padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; letter-spacing: 0.01em;
+  }
+  .btn:hover { background: var(--surface); }
+  .btn.primary { background: var(--accent-incidents); border-color: var(--accent-incidents); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.sm { padding: 5px 10px; font-size: 11.5px; }
+
+  /* ---------- Layout ---------- */
+  .body {
+    flex: 1; display: grid; grid-template-columns: 300px 1fr;
+    gap: 0; max-width: 1320px; width: 100%; margin: 0 auto; align-items: start;
+  }
+  @media (max-width: 880px) { .body { grid-template-columns: 1fr; } }
+
+  /* ---------- Rail / checklist ---------- */
+  .rail {
+    padding: 18px 16px 40px; border-right: 1px solid var(--line);
+    position: sticky; top: 53px; align-self: start;
+    max-height: calc(100vh - 53px); overflow-y: auto;
+  }
+  @media (max-width: 880px) { .rail { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--line); } }
+
+  .rail-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .rail-head h2 { font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .rail-count { font-size: 12px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+  .progress-track { height: 5px; border-radius: 3px; background: var(--line); margin: 10px 0 18px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent-incidents); border-radius: 3px; transition: width 0.3s ease; }
+
+  .phase { margin-bottom: 20px; }
+  .phase-label { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .phase-label .name { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .phase-label .window { font-size: 11px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+  .task { display: flex; gap: 9px; padding: 7px 6px; border-radius: 7px; cursor: default; }
+  .task:hover { background: var(--panel-2); }
+  .task input[type="checkbox"] {
+    margin-top: 2px; width: 15px; height: 15px; accent-color: var(--good); cursor: pointer; flex: none;
+  }
+  .task .txt { flex: 1; }
+  .task label { font-size: 12.8px; cursor: pointer; }
+  .task.done label { color: var(--ink-faint); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+  .task .jump {
+    display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700;
+    text-decoration: none; cursor: pointer; letter-spacing: 0.01em;
+    border: none; background: none; padding: 0;
+  }
+  .task .jump.metrics { color: var(--accent-metrics-ink); }
+  .task .jump.incidents { color: var(--accent-incidents-ink); }
+  .task .jump.logsearch { color: var(--accent-logsearch-ink); }
+  .task .jump:hover { text-decoration: underline; }
+
+  .handoff-box {
+    margin-top: 4px; padding: 9px 10px; background: var(--panel-2); border: 1px dashed var(--line-strong);
+    border-radius: 8px; font-size: 12px; color: var(--ink-soft);
+  }
+  .handoff-box textarea {
+    width: 100%; min-height: 58px; margin-top: 6px; resize: vertical; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px 8px; font-size: 12.5px;
+  }
+  .end-shift-block { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .end-shift-block p { font-size: 11.5px; color: var(--ink-faint); margin: 8px 0 0; }
+
+  /* ---------- Workspace ---------- */
+  .workspace { padding: 18px 22px 60px; min-width: 0; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; }
+  .tab {
+    appearance: none; background: none; border: none; cursor: pointer;
+    padding: 10px 14px 12px; font-size: 13px; font-weight: 700; color: var(--ink-faint);
+    border-bottom: 2px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 7px;
+  }
+  .tab .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+  .tab[aria-selected="true"] { color: var(--ink); }
+  .tab[data-mod="metrics"][aria-selected="true"] { border-color: var(--accent-metrics); }
+  .tab[data-mod="incidents"][aria-selected="true"] { border-color: var(--accent-incidents); }
+  .tab[data-mod="logsearch"][aria-selected="true"] { border-color: var(--accent-logsearch); }
+  .tab[data-mod="glossary"][aria-selected="true"] { border-color: var(--accent-glossary); }
+
+  .module { display: none; }
+  .module.active { display: block; }
+  .module-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .module-head h1 { font-size: 20px; }
+  .module-head .sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+  .module-eyebrow { font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 700; }
+  #mod-metrics .module-eyebrow { color: var(--accent-metrics-ink); }
+  #mod-incidents .module-eyebrow { color: var(--accent-incidents-ink); }
+  #mod-logsearch .module-eyebrow { color: var(--accent-logsearch-ink); }
+  #mod-glossary .module-eyebrow { color: var(--accent-glossary); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 760px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-tile { padding: 14px 14px 12px; }
+  .stat-tile .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .stat-tile .label { font-size: 11.5px; color: var(--ink-soft); font-weight: 600; }
+  .stat-tile .value { font-size: 22px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat-tile .delta { font-size: 11px; margin-top: 4px; color: var(--ink-faint); }
+  .stat-tile svg { display: block; margin-top: 8px; overflow: visible; }
+
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.01em; }
+  .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+  .pill.warning { color: var(--warning); background: color-mix(in srgb, var(--warning) 16%, transparent); }
+  .pill.serious { color: var(--serious); background: color-mix(in srgb, var(--serious) 14%, transparent); }
+  .pill.critical { color: var(--critical); background: color-mix(in srgb, var(--critical) 14%, transparent); }
+  .pill.neutral { color: var(--ink-soft); background: var(--panel-2); }
+
+  .chart-card { padding: 16px; margin-bottom: 16px; }
+  .chart-card .chead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .chart-card h3 { font-size: 13.5px; }
+  .chart-card .chead .note { font-size: 11.5px; color: var(--ink-faint); }
+  .chart-wrap { position: relative; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--ink); color: var(--surface);
+    font-size: 11px; padding: 6px 8px; border-radius: 6px; transform: translate(-50%, -110%);
+    white-space: nowrap; opacity: 0; transition: opacity 0.1s ease; z-index: 5; font-variant-numeric: tabular-nums;
+  }
+  .tooltip.show { opacity: 1; }
+
+  table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.data th {
+    text-align: left; font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line);
+    background: var(--panel-2); position: sticky; top: 0;
+  }
+  table.data td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.data tr:last-child td { border-bottom: none; }
+  table.data tbody tr:hover { background: var(--panel-2); }
+  .table-scroll { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--line); }
+  .table-scroll table.data { min-width: 560px; }
+
+  .mono { font-family: var(--font-mono); }
+
+  details.hint { margin-top: 12px; }
+  details.hint summary {
+    cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--accent-metrics-ink);
+    list-style: none; display: flex; align-items: center; gap: 6px;
+  }
+  details.hint summary::-webkit-details-marker { display: none; }
+  details.hint summary::before { content: "▸"; font-size: 10px; transition: transform 0.15s; }
+  details.hint[open] summary::before { transform: rotate(90deg); }
+  details.hint .content { margin-top: 8px; font-size: 12.5px; color: var(--ink-soft); background: var(--panel-2); border-radius: 8px; padding: 10px 12px; border: 1px solid var(--line); }
+
+  /* Incidents */
+  .inc-row { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; background: var(--panel); overflow: hidden; }
+  .inc-summary {
+    display: grid; grid-template-columns: 84px 1fr 140px 110px 90px; gap: 12px; align-items: center;
+    padding: 12px 14px; cursor: pointer;
+  }
+  @media (max-width: 760px) { .inc-summary { grid-template-columns: 1fr; gap: 6px; } }
+  .inc-id { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-faint); }
+  .inc-title { font-size: 13px; font-weight: 600; }
+  .inc-entity { font-size: 11.5px; color: var(--ink-soft); }
+  .inc-time { font-size: 11.5px; color: var(--ink-faint); text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) { .inc-time { text-align: left; } }
+  .sev-stripe { width: 4px; align-self: stretch; border-radius: 2px; }
+  .inc-card-inner { display: flex; }
+  .inc-body { border-top: 1px solid var(--line); padding: 14px 16px 16px; display: none; background: var(--panel-2); }
+  .inc-row.open .inc-body { display: block; }
+  .inc-body .mitre { display: inline-block; font-size: 11px; font-family: var(--font-mono); background: var(--panel); border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; margin-bottom: 12px; color: var(--ink-soft); }
+  .inc-body h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); margin: 12px 0 6px; }
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .timeline li { display: flex; gap: 10px; padding: 5px 0; font-size: 12.5px; }
+  .timeline .t { font-family: var(--font-mono); color: var(--ink-faint); flex: none; width: 48px; }
+  .rec-list { padding-left: 18px; margin: 4px 0; font-size: 12.5px; }
+  .rec-list li { margin-bottom: 4px; }
+  .inc-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .resolution-note { margin-top: 12px; font-size: 12px; color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+
+  /* Log search */
+  .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .search-row input {
+    flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--panel); color: var(--ink); font-family: var(--font-mono); font-size: 12.5px;
+  }
+  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .query-chip {
+    font-family: var(--font-mono); font-size: 11px; padding: 6px 10px; border-radius: 7px;
+    border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink-soft); cursor: pointer;
+    max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .query-chip:hover { border-color: var(--accent-logsearch); color: var(--ink); }
+  .query-chip.active { background: color-mix(in srgb, var(--accent-logsearch) 14%, transparent); border-color: var(--accent-logsearch); color: var(--ink); }
+
+  .split { display: grid; grid-template-columns: 1fr 220px; gap: 14px; align-items: start; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+  .fields-card { padding: 12px 14px; }
+  .fields-card h4 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-faint); margin: 0 0 8px; }
+  .field-group { margin-bottom: 12px; }
+  .field-group .fname { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; margin-bottom: 4px; }
+  .field-val { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-soft); padding: 2px 0; }
+  .empty-state { padding: 30px 16px; text-align: center; color: var(--ink-faint); font-size: 12.5px; }
+  .empty-state .q { display: inline-block; margin-top: 8px; font-family: var(--font-mono); background: var(--panel-2); border: 1px solid var(--line); padding: 6px 10px; border-radius: 6px; color: var(--ink-soft); }
+
+  .cheat { margin-top: 18px; }
+  .cheat table.data td, .cheat table.data th { font-size: 12px; }
+  .k { font-family: var(--font-mono); font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; }
+
+  footer.note { text-align: center; font-size: 11px; color: var(--ink-faint); padding: 24px 20px 40px; }
+</style>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">Shift<span>Deck</span></span>
+      <span class="tag">daily monitoring &amp; SIEM practice</span>
+    </div>
+    <div class="stat-chip" title="Consecutive practice days">
+      <span class="flame">●</span> Streak <b id="streak-val">0</b> day<span id="streak-plural">s</span>
+    </div>
+    <div class="stat-chip" title="Total shifts logged">
+      Logged <b id="total-val">0</b> shifts
+    </div>
+    <div class="clock">
+      <button class="icon-btn" id="timer-toggle" aria-label="Start session timer">▶</button>
+      <span class="time tabular" id="timer-display">00:00</span>
+      <span class="goal">/ 2:00 goal</span>
+    </div>
+    <button class="btn primary" id="end-shift-btn">End shift</button>
+    <span id="reset-zone">
+      <button class="btn" id="reset-btn" title="Clear all progress and start over">Reset</button>
+    </span>
+  </header>
+
+  <div class="body">
+
+    <!-- ================= RAIL: shift checklist ================= -->
+    <aside class="rail">
+      <div class="rail-head">
+        <h2>Today's shift</h2>
+        <span class="rail-count" id="rail-count">0 / 11</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="rail-progress" style="width:0%"></div></div>
+
+      <div class="phase">
+        <div class="phase-label"><span class="name">Start of shift</span><span class="window">0:00–0:20</span></div>
+        <div id="phase-start"></div>
+      </div>
+      <div class="phase">
+        <div class="phase-label"><span class="name">Core investigation</span><span class="window">0:20–1:30</span></div>
+        <div id="phase-core"></div>
+      </div>
+      <div class="phase">
+        <div class="phase-label"><span class="name">Wrap-up</span><span class="window">1:30–2:00</span></div>
+        <div id="phase-wrap"></div>
+      </div>
+
+      <div class="end-shift-block">
+        <p>Ending your shift finalizes today's handoff note, updates your streak, and resets the checklist for next time.</p>
+      </div>
+    </aside>
+
+    <!-- ================= WORKSPACE ================= -->
+    <main class="workspace">
+      <nav class="tabs" role="tablist" aria-label="Monitoring tool modules">
+        <button class="tab" data-mod="metrics" role="tab" aria-selected="true"><span class="dot"></span>Metrics</button>
+        <button class="tab" data-mod="incidents" role="tab" aria-selected="false"><span class="dot"></span>Incidents</button>
+        <button class="tab" data-mod="logsearch" role="tab" aria-selected="false"><span class="dot"></span>Log Search</button>
+        <button class="tab" data-mod="glossary" role="tab" aria-selected="false"><span class="dot"></span>Glossary</button>
+      </nav>
+
+      <!-- ---------- METRICS (Datadog-style) ---------- -->
+      <section class="module active" id="mod-metrics">
+        <div class="module-head">
+          <div>
+            <div class="module-eyebrow">Infrastructure &amp; APM</div>
+            <h1>Metrics overview</h1>
+            <div class="sub">Fleet health across services, hosts and monitors — the shape of a Datadog-style landing dashboard.</div>
+          </div>
+        </div>
+
+        <div class="grid-4" id="stat-tiles"></div>
+
+        <div class="card chart-card">
+          <div class="chead">
+            <h3>checkout-svc — p99 latency, last 24h</h3>
+            <span class="note">hover to inspect</span>
+          </div>
+          <div class="chart-wrap" id="latency-chart-wrap"></div>
+          <details class="hint">
+            <summary>Practice: what caused the 14:00 spike?</summary>
+            <div class="content">
+              checkout-svc p99 jumps from ~220ms to ~1,150ms between 14:00 and 14:20. Before opening or escalating anything,
+              cross-reference it: switch to <b>Log Search</b> and run the 5xx timechart query — the error spike lines up
+              with the same window. In this scenario the root cause is payments-db connection-pool exhaustion downstream
+              of checkout-svc. Correlating a metric spike with a log query <em>before</em> paging anyone is the habit worth building.
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div style="padding:14px 16px 0;"><h3 style="font-size:13.5px;">Monitors</h3></div>
+          <div class="table-scroll" style="border:none;">
+            <table class="data" id="monitors-table">
+              <thead><tr><th>Monitor</th><th>Scope</th><th>Status</th><th>Last triggered</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- INCIDENTS (Sentinel-style) ---------- -->
+      <section class="module" id="mod-incidents">
+        <div class="module-head">
+          <div>
+            <div class="module-eyebrow">Security operations</div>
+            <h1>Incident queue</h1>
+            <div class="sub">Triage, investigate and act — the workflow of a Sentinel-style SIEM incident queue.</div>
+          </div>
+        </div>
+        <div id="incident-list"></div>
+      </section>
+
+      <!-- ---------- LOG SEARCH (Splunk-style) ---------- -->
+      <section class="module" id="mod-logsearch">
+        <div class="module-head">
+          <div>
+            <div class="module-eyebrow">Search &amp; investigate</div>
+            <h1>Log search</h1>
+            <div class="sub">Run a query, read the fields, confirm a hypothesis — the loop of a Splunk-style search interface.</div>
+          </div>
+        </div>
+
+        <div class="search-row">
+          <input type="text" id="search-input" class="mono" placeholder="index=web sourcetype=access_combined status&gt;=500 | stats count by uri_path" />
+          <button class="btn primary" id="search-run">Search</button>
+        </div>
+        <div class="chip-row" id="query-chips"></div>
+
+        <div class="split">
+          <div class="table-scroll card" id="results-wrap"></div>
+          <div class="card fields-card" id="fields-wrap">
+            <h4>Interesting fields</h4>
+            <div id="fields-body" style="color:var(--ink-faint); font-size:11.5px;">Run a search to see extracted fields.</div>
+          </div>
+        </div>
+
+        <div class="cheat">
+          <details class="hint">
+            <summary>SPL cheat sheet — core commands</summary>
+            <div class="content">
+              <div class="table-scroll" style="border:none;">
+                <table class="data">
+                  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+                  <tbody id="spl-cheat"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- ---------- GLOSSARY ---------- -->
+      <section class="module" id="mod-glossary">
+        <div class="module-head">
+          <div>
+            <div class="module-eyebrow">Cross-tool reference</div>
+            <h1>Same job, different name</h1>
+            <div class="sub">The concepts transfer even when the vocabulary doesn't — use this to translate what you practiced here into whichever tool a job posting names.</div>
+          </div>
+        </div>
+        <div class="table-scroll card">
+          <table class="data" id="glossary-table">
+            <thead><tr><th>Concept</th><th>Datadog</th><th>Microsoft Sentinel</th><th>Splunk</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="note">Practice environment — every metric, incident and log line here is simulated for training.<br>Built by Farrad "Rari" Smith · <a href="index.html" style="color:var(--accent-incidents)">← Back to portfolio</a></footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================= STATE ============================= */
+  var STORE_KEY = "shiftdeck_state_v1";
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function yesterdayISO() {
+    var d = new Date(); d.setDate(d.getDate() - 1);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function loadState() {
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch (e) { raw = null; }
+    var s = Object.assign({
+      activeDate: todayISO(),
+      checklist: {},
+      incidentStatus: {},
+      seconds: 0,
+      streak: 0,
+      totalShifts: 0,
+      lastCompletedDate: null,
+      handoffNote: "",
+      handoffNoteDate: null,
+      draftNote: ""
+    }, raw || {});
+    if (s.activeDate !== todayISO()) {
+      s.activeDate = todayISO();
+      s.checklist = {};
+      s.seconds = 0;
+      // draftNote carries forward only if it was never finalized (rare); otherwise clear
+    }
+    return s;
+  }
+  var state = loadState();
+  function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+  /* ============================= CHECKLIST DATA ============================= */
+  var TASKS = [
+    { id: "c1", phase: "start", mod: null, label: "Read the handoff note from the previous shift." },
+    { id: "c2", phase: "start", mod: "metrics", label: "Scan the infra health tiles — is error rate or latency in warning or critical?" },
+    { id: "c3", phase: "start", mod: "incidents", label: "Triage the incident queue — note anything Critical or High." },
+    { id: "c4", phase: "core", mod: "incidents", focus: "INC-1042", label: "Open INC-1042 (Critical) and read its full timeline before touching anything." },
+    { id: "c5", phase: "core", mod: "logsearch", focus: "q1", label: "Pick an active incident and confirm it with a log search." },
+    { id: "c6", phase: "core", mod: "logsearch", focus: "q2", label: "Correlate the 14:00 latency spike with a log query." },
+    { id: "c7", phase: "core", mod: "incidents", label: "Take an action on at least one incident — assign, escalate, or close it." },
+    { id: "c8", phase: "wrap", mod: "incidents", label: "Update your notes on any incident you touched today." },
+    { id: "c9", phase: "wrap", mod: "metrics", label: "Review the metrics summary once more before you sign off." },
+    { id: "c10", phase: "wrap", mod: null, label: "Write a handoff note for the next shift.", handoff: true },
+    { id: "c11", phase: "wrap", mod: null, label: "End shift and log the day.", endShift: true }
+  ];
+
+  /* ============================= METRICS DATA ============================= */
+  function sparkPoints(base, wobble, n, spikeAt, spikeMag) {
+    var pts = [];
+    for (var i = 0; i < n; i++) {
+      var v = base + Math.sin(i * 0.9) * wobble + (Math.random() - 0.5) * wobble * 0.6;
+      if (spikeAt !== undefined && i >= spikeAt && i <= spikeAt + 1) v += spikeMag;
+      pts.push(Math.max(0, v));
+    }
+    return pts;
+  }
+  var STAT_TILES = [
+    { label: "Error rate", value: "2.8%", delta: "+1.1pp vs 7d avg", status: "warning", spark: sparkPoints(2, 0.4, 14, 10, 1.6) },
+    { label: "P99 latency", value: "842 ms", delta: "+310 ms vs baseline", status: "serious", spark: sparkPoints(260, 40, 14, 10, 500) },
+    { label: "Avg CPU (fleet)", value: "61%", delta: "−3pp vs 7d avg", status: "good", spark: sparkPoints(58, 6, 14) },
+    { label: "Hosts reporting", value: "128 / 130", delta: "2 hosts unreachable", status: "warning", spark: sparkPoints(129, 1, 14) }
+  ];
+
+  var LATENCY_SERIES = (function () {
+    var pts = [];
+    for (var h = 0; h < 24; h += 0.5) {
+      var v = 210 + Math.sin(h / 3) * 25 + (Math.random() - 0.5) * 20;
+      if (h >= 14 && h <= 14.5) v = 900 + Math.random() * 250;
+      if (h === 14.5) v = 1150;
+      var hh = Math.floor(h), mm = h % 1 === 0 ? "00" : "30";
+      pts.push({ t: String(hh).padStart(2, "0") + ":" + mm, v: Math.round(v) });
+    }
+    return pts;
+  })();
+
+  var MONITORS = [
+    { name: "checkout-svc · p99 latency > 500ms", scope: "service:checkout-svc", status: "critical", last: "2 min ago" },
+    { name: "api-gateway · 5xx rate > 2%", scope: "service:api-gateway", status: "critical", last: "4 min ago" },
+    { name: "auth-svc · error rate > 1%", scope: "service:auth-svc", status: "warning", last: "11 min ago" },
+    { name: "web-prod-03 · disk usage > 85%", scope: "host:web-prod-03", status: "warning", last: "23 min ago" },
+    { name: "worker-queue · queue depth > 5k", scope: "service:worker-queue", status: "warning", last: "34 min ago" },
+    { name: "payments-db · replication lag", scope: "db:payments-primary", status: "good", last: "1 min ago" },
+    { name: "cdn-edge · cache hit ratio < 90%", scope: "edge:cdn-global", status: "good", last: "6 min ago" },
+    { name: "vpc-flow · anomaly score", scope: "network:vpc-core", status: "good", last: "9 min ago" }
+  ];
+
+  /* ============================= INCIDENTS DATA ============================= */
+  var INCIDENTS = [
+    {
+      id: "INC-1042", severity: "critical", title: "Impossible travel sign-in for svc-admin@corp",
+      entity: "svc-admin@corp.local", first: "07:12", mitre: "T1078 — Valid Accounts", status: "new",
+      timeline: [
+        { t: "07:04", e: "Sign-in from Austin, TX (IP 70.114.9.2)." },
+        { t: "07:12", e: "Sign-in from Warsaw, PL (IP 91.202.14.6) — 8 minutes later, same account." },
+        { t: "07:12", e: "MFA satisfied via SMS to a number provisioned 3 days ago." },
+        { t: "07:14", e: "Account queried Azure AD role assignments (Global Reader)." }
+      ],
+      recommend: ["Confirm travel with the account owner or their manager.", "Rule out a VPN/proxy explanation before escalating.", "If unconfirmed, disable the account and force a credential reset."]
+    },
+    {
+      id: "INC-1041", severity: "high", title: "Multiple failed RDP logons followed by success — WEB-PROD-03",
+      entity: "jsmith-adm @ WEB-PROD-03", first: "06:32", mitre: "T1110 — Brute Force / T1021.001 — RDP", status: "new",
+      timeline: [
+        { t: "06:32", e: "41 failed RDP logon attempts from 185.220.101.44 over 15 minutes." },
+        { t: "06:47", e: "Logon succeeded for jsmith-adm from the same source IP." },
+        { t: "06:48", e: "cmd.exe spawned under the new RDP session." }
+      ],
+      recommend: ["Isolate WEB-PROD-03 from the network.", "Reset jsmith-adm credentials immediately.", "Check the firewall rule permitting RDP from the WAN.", "Hunt for lateral movement from this host."]
+    },
+    {
+      id: "INC-1039", severity: "medium", title: "New PowerShell process spawned by WINWORD.EXE",
+      entity: "r.alvarez @ FIN-LAPTOP-12", first: "05:58", mitre: "T1059.001 — PowerShell / T1566 — Phishing", status: "investigating",
+      timeline: [
+        { t: "05:56", e: "r.alvarez opened invoice_0847.docm from an email attachment." },
+        { t: "05:58", e: "WINWORD.EXE spawned powershell.exe -enc <base64>." },
+        { t: "05:59", e: "PowerShell reached out to 45.9.148.21 on port 443." }
+      ],
+      recommend: ["Isolate FIN-LAPTOP-12.", "Decode the base64 command block.", "Check proxy logs for connections to 45.9.148.21.", "Hunt for the same document hash fleet-wide."]
+    },
+    {
+      id: "INC-1035", severity: "low", title: "Unusual outbound DNS query volume — DESKTOP-J4L2",
+      entity: "DESKTOP-J4L2", first: "09:03", mitre: "T1071.004 — DNS", status: "new",
+      timeline: [
+        { t: "09:03", e: "1,240 DNS queries to randomized subdomains of one domain within 10 minutes." },
+        { t: "09:04", e: "Average query label length: 42 characters — consistent with tunneling." }
+      ],
+      recommend: ["Rule out legitimate high-volume DNS software (updater, telemetry agent).", "Check the parent domain's reputation.", "Sample and decode a few query labels for encoded data."]
+    },
+    {
+      id: "INC-1028", severity: "medium", title: "Suspicious OAuth app granted mailbox permissions",
+      entity: "d.chen@corp.local", first: "Yesterday 15:20", mitre: "T1114 — Email Collection / T1528 — Steal App Access Token", status: "closed-tp",
+      timeline: [
+        { t: "15:20", e: "User consented to OAuth app \"QuickPDF Reader Pro\" requesting Mail.Read and Mail.Send scopes." },
+        { t: "15:21", e: "App registered 2 days prior; publisher unverified." }
+      ],
+      recommend: ["App consent revoked tenant-wide.", "d.chen credentials rotated.", "Policy added blocking consent to unverified publishers."],
+      resolution: "Closed as True Positive — consent revoked, credentials rotated, tenant policy updated 09:40 yesterday."
+    }
+  ];
+  var SEV_STATUS = { critical: "critical", high: "serious", medium: "warning", low: "good" };
+  var SEV_LABEL = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
+  var STATUS_LABEL = { "new": "New", "investigating": "Investigating", "assigned": "Assigned", "closed-benign": "Closed · Benign", "closed-tp": "Closed · True positive", "escalated": "Escalated" };
+
+  /* ============================= LOG SEARCH DATA ============================= */
+  var QUERIES = [
+    {
+      id: "q1", spl: 'index=auth sourcetype=okta action=failed_login earliest=-2h | stats count by user, src_ip | sort -count',
+      keywords: ["failed_login", "okta", "brute"], note: "Hunt brute-force patterns — ties to INC-1041",
+      fields: [{ k: "user", vals: ["jsmith-adm (41)", "r.alvarez (2)", "svc-backup (1)"] }, { k: "src_ip", vals: ["185.220.101.44 (41)", "10.20.4.18 (2)"] }],
+      rows: [
+        ["06:32:04", "WEB-PROD-03", "okta:auth", "action=failed_login user=jsmith-adm src_ip=185.220.101.44 reason=invalid_password attempt=1"],
+        ["06:33:11", "WEB-PROD-03", "okta:auth", "action=failed_login user=jsmith-adm src_ip=185.220.101.44 reason=invalid_password attempt=6"],
+        ["06:41:52", "WEB-PROD-03", "okta:auth", "action=failed_login user=jsmith-adm src_ip=185.220.101.44 reason=invalid_password attempt=29"],
+        ["06:46:58", "WEB-PROD-03", "okta:auth", "action=failed_login user=jsmith-adm src_ip=185.220.101.44 reason=invalid_password attempt=41"],
+        ["06:47:52", "WEB-PROD-03", "okta:auth", "action=login_success user=jsmith-adm src_ip=185.220.101.44 mfa=false"]
+      ],
+      flagRow: 4
+    },
+    {
+      id: "q2", spl: "index=web sourcetype=access_combined status>=500 | timechart span=5m count",
+      keywords: ["status>=500", "timechart", "5xx"], note: "Confirm the 14:00 latency spike seen in Metrics",
+      fields: [{ k: "uri_path", vals: ["/checkout/payment (312)", "/cart/update (44)", "/api/inventory (19)"] }, { k: "status", vals: ["503 (298)", "500 (77)"] }],
+      rows: [
+        ["13:50:00", "—", "timechart", "_time=13:50  count=6"],
+        ["13:55:00", "—", "timechart", "_time=13:55  count=8"],
+        ["14:00:00", "—", "timechart", "_time=14:00  count=134"],
+        ["14:05:00", "—", "timechart", "_time=14:05  count=201"],
+        ["14:10:00", "—", "timechart", "_time=14:10  count=112"],
+        ["14:15:00", "—", "timechart", "_time=14:15  count=44"],
+        ["14:20:00", "—", "timechart", "_time=14:20  count=9"]
+      ],
+      flagRow: 3
+    },
+    {
+      id: "q3", spl: "index=dns sourcetype=dns_query dest_domain!=*.corp.local | stats count by dest_domain, src_host | sort -count",
+      keywords: ["dns_query", "dest_domain", "tunnel"], note: "Spot DNS tunneling volume — ties to INC-1035",
+      fields: [{ k: "src_host", vals: ["DESKTOP-J4L2 (1240)", "LAPTOP-09 (12)"] }, { k: "dest_domain", vals: ["a8f3e1c9.datax-relay.net (1240)"] }],
+      rows: [
+        ["09:03:01", "DESKTOP-J4L2", "dns:query", "query=q7k2m9x4a1.a8f3e1c9.datax-relay.net type=TXT"],
+        ["09:03:01", "DESKTOP-J4L2", "dns:query", "query=b3n8p2z6w0.a8f3e1c9.datax-relay.net type=TXT"],
+        ["09:03:02", "DESKTOP-J4L2", "dns:query", "query=r5t1y9u3i7.a8f3e1c9.datax-relay.net type=TXT"],
+        ["09:03:02", "DESKTOP-J4L2", "dns:query", "query=e4o6p8a2s5.a8f3e1c9.datax-relay.net type=TXT"]
+      ],
+      flagRow: -1
+    },
+    {
+      id: "q4", spl: "index=endpoint sourcetype=sysmon ParentImage=*WINWORD.EXE* Image=*powershell.exe* | table _time, host, ParentImage, Image, CommandLine",
+      keywords: ["winword", "powershell", "sysmon"], note: "Confirm the macro → PowerShell chain — ties to INC-1039",
+      fields: [{ k: "host", vals: ["FIN-LAPTOP-12 (1)"] }, { k: "CommandLine", vals: ["powershell.exe -enc JAB... (1)"] }],
+      rows: [
+        ["05:58:41", "FIN-LAPTOP-12", "sysmon:1", 'ParentImage=WINWORD.EXE Image=powershell.exe CommandLine="powershell.exe -nop -w hidden -enc JABjAGwAaQBlAG4A..."']
+      ],
+      flagRow: 0
+    }
+  ];
+  var SPL_CHEAT = [
+    ["search / index=", "Start any query by scoping to an index (dataset) — e.g. index=web."],
+    ["sourcetype=", "Narrows to a specific log format within an index."],
+    ["| stats count by x", "Aggregates: count of events grouped by field x."],
+    ["| timechart span=5m count", "Buckets events into a time series — perfect for spotting spikes."],
+    ["| table a, b, c", "Shows only the listed fields, in order, as columns."],
+    ["| sort -count", "Sorts descending by a field (drop the - for ascending)."],
+    ["| where / | dedup", "Filters rows by an expression, or drops duplicate values."],
+    ["| rex field=x \"pattern\"", "Extracts a new field from text using a regex."]
+  ];
+
+  var GLOSSARY = [
+    ["Query language", "Datadog query syntax (metric{tag})", "KQL (Kusto Query Language)", "SPL (Search Processing Language)"],
+    ["Alerting unit", "Monitor", "Analytics rule → Incident", "Saved search / alert"],
+    ["Data source", "Metric + tag", "Table + column (e.g. SigninLogs)", "Index + sourcetype"],
+    ["Investigation view", "APM trace / flame graph", "Incident entity graph", "Search & Reporting timeline"],
+    ["Dashboard building block", "Widget", "Workbook", "Dashboard panel"],
+    ["Grouping concept", "Tag", "Entity", "Field"],
+    ["Automated response", "Webhook / workflow automation", "Playbook (Logic App)", "Adaptive response action"]
+  ];
+
+  /* ============================= RENDER: CHECKLIST ============================= */
+  function renderChecklist() {
+    var groups = { start: document.getElementById("phase-start"), core: document.getElementById("phase-core"), wrap: document.getElementById("phase-wrap") };
+    Object.keys(groups).forEach(function (k) { groups[k].innerHTML = ""; });
+
+    TASKS.forEach(function (task) {
+      var wrap = document.createElement("div");
+      wrap.className = "task" + (state.checklist[task.id] ? " done" : "");
+
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.id = "chk-" + task.id;
+      cb.checked = !!state.checklist[task.id];
+      cb.addEventListener("change", function () {
+        state.checklist[task.id] = cb.checked;
+        save(); renderChecklist();
+      });
+
+      var txt = document.createElement("div");
+      txt.className = "txt";
+      var label = document.createElement("label");
+      label.htmlFor = cb.id; label.textContent = task.label;
+      txt.appendChild(label);
+
+      if (task.mod) {
+        var jump = document.createElement("button");
+        jump.type = "button";
+        jump.className = "jump " + task.mod;
+        jump.textContent = "Go to " + (task.mod === "logsearch" ? "Log Search" : task.mod.charAt(0).toUpperCase() + task.mod.slice(1)) + " →";
+        jump.addEventListener("click", function () { switchModule(task.mod, task.focus); });
+        var jumpRow = document.createElement("div");
+        jumpRow.appendChild(jump);
+        txt.appendChild(jumpRow);
+      }
+
+      if (task.id === "c1") {
+        var box = document.createElement("div");
+        box.className = "handoff-box";
+        if (state.handoffNote) {
+          box.innerHTML = "<b>From " + (state.handoffNoteDate || "last shift") + ":</b> " + escapeHtml(state.handoffNote);
+        } else {
+          box.textContent = "No handoff note yet — this is your first logged shift.";
+        }
+        txt.appendChild(box);
+      }
+
+      if (task.handoff) {
+        var hbox = document.createElement("div"); hbox.className = "handoff-box";
+        hbox.innerHTML = "<span>What should the next shift know?</span>";
+        var ta = document.createElement("textarea");
+        ta.placeholder = "e.g. INC-1042 unconfirmed, waiting on user reply. checkout-svc latency spike root-caused to payments-db pool exhaustion.";
+        ta.value = state.draftNote || "";
+        ta.addEventListener("input", function () { state.draftNote = ta.value; save(); });
+        hbox.appendChild(ta);
+        txt.appendChild(hbox);
+      }
+
+      if (task.endShift) {
+        var eb = document.createElement("button");
+        eb.type = "button"; eb.className = "btn primary sm"; eb.style.marginTop = "6px";
+        eb.textContent = "End shift & log day";
+        eb.addEventListener("click", endShift);
+        txt.appendChild(eb);
+      }
+
+      wrap.appendChild(cb); wrap.appendChild(txt);
+      groups[task.phase].appendChild(wrap);
+    });
+
+    var doneCount = TASKS.filter(function (t) { return state.checklist[t.id]; }).length;
+    document.getElementById("rail-count").textContent = doneCount + " / " + TASKS.length;
+    document.getElementById("rail-progress").style.width = Math.round((doneCount / TASKS.length) * 100) + "%";
+  }
+
+  function endShift() {
+    var today = todayISO();
+    if (state.draftNote && state.draftNote.trim()) {
+      state.handoffNote = state.draftNote.trim();
+      state.handoffNoteDate = "today's shift";
+      state.draftNote = "";
+    }
+    if (state.lastCompletedDate !== today) {
+      state.streak = (state.lastCompletedDate === yesterdayISO()) ? state.streak + 1 : 1;
+      state.totalShifts += 1;
+      state.lastCompletedDate = today;
+    }
+    save();
+    renderTopStats();
+    renderChecklist();
+  }
+
+  function renderTopStats() {
+    document.getElementById("streak-val").textContent = state.streak;
+    document.getElementById("streak-plural").textContent = state.streak === 1 ? "" : "s";
+    document.getElementById("total-val").textContent = state.totalShifts;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ============================= RENDER: TIMER ============================= */
+  var timerRunning = false, timerHandle = null;
+  function formatTime(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+  function renderTimer() {
+    document.getElementById("timer-display").textContent = formatTime(state.seconds);
+  }
+  document.getElementById("timer-toggle").addEventListener("click", function () {
+    timerRunning = !timerRunning;
+    this.textContent = timerRunning ? "⏸" : "▶";
+    this.setAttribute("aria-label", timerRunning ? "Pause session timer" : "Start session timer");
+    if (timerRunning) {
+      timerHandle = setInterval(function () {
+        state.seconds += 1; save(); renderTimer();
+      }, 1000);
+    } else {
+      clearInterval(timerHandle);
+    }
+  });
+  document.getElementById("end-shift-btn").addEventListener("click", endShift);
+  document.getElementById("reset-zone").addEventListener("click", function (e) {
+    if (e.target && e.target.id === "reset-btn") {
+      document.getElementById("reset-zone").innerHTML =
+        '<span style="font-size:11.5px; color:var(--ink-soft); margin-right:6px;">Clear all progress?</span>' +
+        '<button class="btn sm" id="reset-cancel">Cancel</button> ' +
+        '<button class="btn sm primary" id="reset-confirm">Yes, reset</button>';
+    } else if (e.target && e.target.id === "reset-confirm") {
+      localStorage.removeItem(STORE_KEY);
+      window.location.reload();
+    } else if (e.target && e.target.id === "reset-cancel") {
+      document.getElementById("reset-zone").innerHTML = '<button class="btn" id="reset-btn" title="Clear all progress and start over">Reset</button>';
+    }
+  });
+
+  /* ============================= RENDER: METRICS MODULE ============================= */
+  function spark(points, color) {
+    var w = 100, h = 28, pad = 2;
+    var max = Math.max.apply(null, points), min = Math.min.apply(null, points);
+    var range = (max - min) || 1;
+    var step = (w - pad * 2) / (points.length - 1);
+    var coords = points.map(function (v, i) { return [pad + i * step, h - pad - ((v - min) / range) * (h - pad * 2)]; });
+    var path = coords.map(function (c, i) { return (i === 0 ? "M" : "L") + c[0].toFixed(1) + "," + c[1].toFixed(1); }).join(" ");
+    var last = coords[coords.length - 1];
+    return '<svg width="100%" height="28" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="trend sparkline">' +
+      '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.4" fill="' + color + '"/>' +
+      "</svg>";
+  }
+  function statusColorVar(status) { return "var(--" + status + ")"; }
+
+  function renderStatTiles() {
+    var wrap = document.getElementById("stat-tiles");
+    wrap.innerHTML = "";
+    STAT_TILES.forEach(function (s) {
+      var card = document.createElement("div");
+      card.className = "card stat-tile";
+      card.innerHTML =
+        '<div class="top"><span class="label">' + s.label + '</span>' +
+        '<span class="pill ' + s.status + '"><span class="dot"></span>' + s.status.charAt(0).toUpperCase() + s.status.slice(1) + "</span></div>" +
+        '<div class="value tabular">' + s.value + "</div>" +
+        '<div class="delta">' + s.delta + "</div>" +
+        spark(s.spark, statusColorVar(s.status));
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderLatencyChart() {
+    var wrap = document.getElementById("latency-chart-wrap");
+    var w = 900, h = 220, padL = 40, padR = 10, padT = 10, padB = 24;
+    var values = LATENCY_SERIES.map(function (p) { return p.v; });
+    var max = Math.ceil(Math.max.apply(null, values) / 100) * 100;
+    var min = 0;
+    var innerW = w - padL - padR, innerH = h - padT - padB;
+    function xFor(i) { return padL + (i / (LATENCY_SERIES.length - 1)) * innerW; }
+    function yFor(v) { return padT + innerH - ((v - min) / (max - min)) * innerH; }
+
+    var gridLines = "";
+    var ticks = 4;
+    for (var i = 0; i <= ticks; i++) {
+      var val = Math.round((max / ticks) * i);
+      var y = yFor(val);
+      gridLines += '<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>';
+      gridLines += '<text x="' + (padL - 8) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="var(--ink-faint)" font-family="var(--font-mono)">' + val + "</text>";
+    }
+    var xLabels = "";
+    [0, 8, 16, 24, 32, 40, 47].forEach(function (i) {
+      if (i >= LATENCY_SERIES.length) i = LATENCY_SERIES.length - 1;
+      xLabels += '<text x="' + xFor(i) + '" y="' + (h - 6) + '" text-anchor="middle" font-size="10" fill="var(--ink-faint)" font-family="var(--font-mono)">' + LATENCY_SERIES[i].t + "</text>";
+    });
+
+    var path = LATENCY_SERIES.map(function (p, i) { return (i === 0 ? "M" : "L") + xFor(i).toFixed(1) + "," + yFor(p.v).toFixed(1); }).join(" ");
+    var areaPath = path + " L" + xFor(LATENCY_SERIES.length - 1).toFixed(1) + "," + (h - padB) + " L" + xFor(0).toFixed(1) + "," + (h - padB) + " Z";
+
+    var svg = '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="220" preserveAspectRatio="none" id="latency-svg" role="img" aria-label="checkout-svc p99 latency over 24 hours, spike around 14:00">' +
+      gridLines +
+      '<path d="' + areaPath + '" fill="var(--accent-metrics)" opacity="0.08" stroke="none"/>' +
+      '<path d="' + path + '" fill="none" stroke="var(--accent-metrics)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      xLabels +
+      '<line id="hover-line" x1="0" x2="0" y1="' + padT + '" y2="' + (h - padB) + '" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3,3" opacity="0"/>' +
+      '<circle id="hover-dot" r="4" fill="var(--accent-metrics)" stroke="var(--panel)" stroke-width="2" opacity="0"/>' +
+      "</svg>";
+    wrap.innerHTML = svg + '<div class="tooltip" id="chart-tooltip"></div>';
+
+    var svgEl = document.getElementById("latency-svg");
+    var hoverLine = document.getElementById("hover-line");
+    var hoverDot = document.getElementById("hover-dot");
+    var tooltip = document.getElementById("chart-tooltip");
+
+    function handleMove(evt) {
+      var rect = svgEl.getBoundingClientRect();
+      var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      var relX = ((clientX - rect.left) / rect.width) * w;
+      var idx = Math.round(((relX - padL) / innerW) * (LATENCY_SERIES.length - 1));
+      idx = Math.max(0, Math.min(LATENCY_SERIES.length - 1, idx));
+      var p = LATENCY_SERIES[idx];
+      var x = xFor(idx), y = yFor(p.v);
+      hoverLine.setAttribute("x1", x); hoverLine.setAttribute("x2", x); hoverLine.setAttribute("opacity", 1);
+      hoverDot.setAttribute("cx", x); hoverDot.setAttribute("cy", y); hoverDot.setAttribute("opacity", 1);
+      var pxRatio = rect.width / w;
+      tooltip.style.left = (x * pxRatio) + "px";
+      tooltip.style.top = (y * (rect.height / h)) + "px";
+      tooltip.innerHTML = "<b>" + p.t + "</b> — " + p.v + " ms";
+      tooltip.classList.add("show");
+    }
+    function handleLeave() {
+      hoverLine.setAttribute("opacity", 0); hoverDot.setAttribute("opacity", 0); tooltip.classList.remove("show");
+    }
+    svgEl.addEventListener("mousemove", handleMove);
+    svgEl.addEventListener("mouseleave", handleLeave);
+    svgEl.addEventListener("touchmove", function (e) { handleMove(e); e.preventDefault(); }, { passive: false });
+    svgEl.addEventListener("touchend", handleLeave);
+  }
+
+  function renderMonitors() {
+    var tbody = document.querySelector("#monitors-table tbody");
+    tbody.innerHTML = "";
+    MONITORS.forEach(function (m) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + m.name + "</td>" +
+        '<td class="mono" style="color:var(--ink-faint);">' + m.scope + "</td>" +
+        '<td><span class="pill ' + m.status + '"><span class="dot"></span>' + (m.status === "critical" ? "Alert" : m.status === "warning" ? "Warn" : "OK") + "</span></td>" +
+        '<td class="tabular" style="color:var(--ink-faint);">' + m.last + "</td>";
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ============================= RENDER: INCIDENTS MODULE ============================= */
+  function renderIncidents() {
+    var wrap = document.getElementById("incident-list");
+    wrap.innerHTML = "";
+    INCIDENTS.forEach(function (inc) {
+      var status = state.incidentStatus[inc.id] || inc.status;
+      var row = document.createElement("div");
+      row.className = "inc-row"; row.id = "row-" + inc.id;
+
+      var inner = document.createElement("div");
+      inner.className = "inc-card-inner";
+      var stripe = document.createElement("div");
+      stripe.className = "sev-stripe";
+      stripe.style.background = "var(--" + SEV_STATUS[inc.severity] + ")";
+
+      var summary = document.createElement("div");
+      summary.className = "inc-summary"; summary.style.flex = "1";
+      summary.innerHTML =
+        '<span class="inc-id">' + inc.id + "</span>" +
+        '<div><div class="inc-title">' + inc.title + '</div><div class="inc-entity">' + inc.entity + "</div></div>" +
+        '<span class="pill ' + SEV_STATUS[inc.severity] + '"><span class="dot"></span>' + SEV_LABEL[inc.severity] + "</span>" +
+        '<span class="pill neutral">' + STATUS_LABEL[status] + "</span>" +
+        '<span class="inc-time tabular">' + inc.first + "</span>";
+      summary.addEventListener("click", function () { row.classList.toggle("open"); });
+
+      inner.appendChild(stripe); inner.appendChild(summary);
+      row.appendChild(inner);
+
+      var body = document.createElement("div");
+      body.className = "inc-body";
+      var tHtml = inc.timeline.map(function (item) {
+        return '<li><span class="t tabular">' + item.t + "</span><span>" + item.e + "</span></li>";
+      }).join("");
+      var rHtml = inc.recommend.map(function (r) { return "<li>" + r + "</li>"; }).join("");
+      body.innerHTML =
+        '<span class="mitre">' + inc.mitre + "</span>" +
+        "<h4>Timeline</h4><ul class=\"timeline\">" + tHtml + "</ul>" +
+        "<h4>Recommended next steps</h4><ol class=\"rec-list\">" + rHtml + "</ol>" +
+        (inc.resolution ? '<div class="resolution-note">' + inc.resolution + "</div>" : "");
+
+      var actions = document.createElement("div");
+      actions.className = "inc-actions";
+      if (status === "closed-tp" || status === "closed-benign") {
+        actions.innerHTML = '<span class="pill neutral">Resolved</span>';
+      } else {
+        actions.appendChild(actionBtn("Assign to me", "assigned"));
+        actions.appendChild(actionBtn("Mark investigating", "investigating"));
+        actions.appendChild(actionBtn("Close · Benign", "closed-benign"));
+        actions.appendChild(actionBtn("Close · True positive", "closed-tp"));
+        actions.appendChild(actionBtn("Escalate", "escalated"));
+      }
+      body.appendChild(actions);
+      row.appendChild(body);
+      wrap.appendChild(row);
+
+      function actionBtn(label, newStatus) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "btn sm"; b.textContent = label;
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          state.incidentStatus[inc.id] = newStatus; save(); renderIncidents();
+          var reopen = document.getElementById("row-" + inc.id);
+          if (reopen) reopen.classList.add("open");
+        });
+        return b;
+      }
+    });
+  }
+
+  /* ============================= RENDER: LOG SEARCH MODULE ============================= */
+  var lastResultsQueryId = null;
+  function renderQueryChips() {
+    var wrap = document.getElementById("query-chips");
+    wrap.innerHTML = "";
+    QUERIES.forEach(function (q) {
+      var chip = document.createElement("button");
+      chip.type = "button"; chip.className = "query-chip"; chip.id = "chip-" + q.id;
+      chip.textContent = q.spl;
+      chip.title = q.note;
+      chip.addEventListener("click", function () { runQuery(q.id); });
+      wrap.appendChild(chip);
+    });
+  }
+  function runQuery(id) {
+    var q = QUERIES.filter(function (x) { return x.id === id; })[0];
+    document.getElementById("search-input").value = q.spl;
+    document.querySelectorAll(".query-chip").forEach(function (c) { c.classList.remove("active"); });
+    var activeChip = document.getElementById("chip-" + id);
+    if (activeChip) activeChip.classList.add("active");
+    lastResultsQueryId = id;
+    renderResults(q);
+  }
+  function renderResults(q, isInitial) {
+    var rwrap = document.getElementById("results-wrap");
+    var fbody = document.getElementById("fields-body");
+    if (!q) {
+      if (isInitial) {
+        rwrap.innerHTML = '<div class="empty-state">Type a query and hit Search, or pick one of the guided searches below to see live results.</div>';
+      } else {
+        rwrap.innerHTML = '<div class="empty-state">No matching events for that query in this practice dataset.<br/>Try one of the guided searches below — each one is wired to real sample data.<br/><span class="q" id="echoed-query"></span></div>';
+        var input = document.getElementById("search-input").value.trim();
+        var echoEl = document.getElementById("echoed-query");
+        if (echoEl) echoEl.textContent = input || "(empty query)";
+      }
+      fbody.innerHTML = "No fields extracted.";
+      return;
+    }
+    var head = "<thead><tr><th>Time</th><th>Host</th><th>Source</th><th>Raw event</th></tr></thead>";
+    var body = "<tbody>" + q.rows.map(function (r, i) {
+      var flagged = i === q.flagRow;
+      return "<tr" + (flagged ? ' style="background:color-mix(in srgb, var(--critical) 10%, transparent);"' : "") + '><td class="tabular" style="white-space:nowrap;">' + r[0] + "</td><td>" + r[1] + '</td><td class="mono" style="color:var(--ink-faint);">' + r[2] + '</td><td class="mono">' + escapeHtml(r[3]) + "</td></tr>";
+    }).join("") + "</tbody>";
+    rwrap.innerHTML = '<table class="data">' + head + body + "</table>";
+
+    fbody.innerHTML = q.fields.map(function (f) {
+      return '<div class="field-group"><div class="fname">' + f.k + "</div>" + f.vals.map(function (v) {
+        var parts = v.match(/^(.*) \((\d+)\)$/);
+        return '<div class="field-val"><span>' + (parts ? parts[1] : v) + '</span><span class="tabular">' + (parts ? parts[2] : "") + "</span></div>";
+      }).join("") + "</div>";
+    }).join("");
+  }
+  function handleSearchRun() {
+    var raw = document.getElementById("search-input").value.trim().toLowerCase();
+    if (!raw) { renderResults(null); return; }
+    var match = QUERIES.filter(function (q) {
+      return raw.indexOf(q.spl.toLowerCase()) !== -1 || q.keywords.some(function (kw) { return raw.indexOf(kw) !== -1; });
+    })[0];
+    document.querySelectorAll(".query-chip").forEach(function (c) { c.classList.remove("active"); });
+    if (match) {
+      var chip = document.getElementById("chip-" + match.id);
+      if (chip) chip.classList.add("active");
+      lastResultsQueryId = match.id;
+      renderResults(match);
+    } else {
+      lastResultsQueryId = null;
+      renderResults(null);
+    }
+  }
+  document.getElementById("search-run").addEventListener("click", handleSearchRun);
+  document.getElementById("search-input").addEventListener("keydown", function (e) { if (e.key === "Enter") handleSearchRun(); });
+
+  function renderSplCheat() {
+    var tbody = document.getElementById("spl-cheat");
+    tbody.innerHTML = SPL_CHEAT.map(function (r) {
+      return '<tr><td><span class="k">' + r[0] + "</span></td><td>" + r[1] + "</td></tr>";
+    }).join("");
+  }
+
+  function renderGlossary() {
+    var tbody = document.querySelector("#glossary-table tbody");
+    tbody.innerHTML = GLOSSARY.map(function (r) {
+      return "<tr><td><b>" + r[0] + "</b></td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>";
+    }).join("");
+  }
+
+  /* ============================= TABS / MODULE SWITCHING ============================= */
+  function switchModule(mod, focus) {
+    document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.mod === mod ? "true" : "false"); });
+    document.querySelectorAll(".module").forEach(function (m) { m.classList.toggle("active", m.id === "mod-" + mod); });
+    if (mod === "incidents" && focus) {
+      var row = document.getElementById("row-" + focus);
+      if (row) { row.classList.add("open"); setTimeout(function () { row.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50); }
+    }
+    if (mod === "logsearch" && focus) {
+      runQuery(focus);
+    }
+  }
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () { switchModule(t.dataset.mod); });
+  });
+
+  /* ============================= INIT ============================= */
+  renderChecklist();
+  renderTopStats();
+  renderTimer();
+  renderStatTiles();
+  renderLatencyChart();
+  renderMonitors();
+  renderIncidents();
+  renderQueryChips();
+  renderResults(null, true);
+  renderSplCheat();
+  renderGlossary();
+})();
+</script>
+
+</body></html>
