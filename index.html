@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Farrad "Rari" Smith — Developer</title>
-  <meta name="description" content="Portfolio of Farrad &quot;Rari&quot; Smith — apps, trading tools, and AI automation.">
+  <title>Farrad "Rari" Smith — Security & AI Builder</title>
+  <meta name="description" content="Portfolio of Farrad &quot;Rari&quot; Smith: Security+ certified cybersecurity student building AI-powered security tools and apps.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -18,10 +18,13 @@
     <div class="grid-overlay"></div>
     <canvas id="particles"></canvas>
   </div>
+
   <header class="nav">
     <a class="logo" href="#top">rari<span>.</span>dev</a>
     <nav>
       <a href="#projects">Projects</a>
+      <a href="#skills">Skills</a>
+      <a href="#github">GitHub</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -31,17 +34,27 @@
     <section class="hero">
       <p class="eyebrow mono">// hello, world</p>
       <h1>Farrad <span class="accent">"Rari"</span> Smith</h1>
+      <p class="typing mono" aria-label="Security+ Certified, SOC Analyst in Training, AI Builder, App Developer">
+        &gt; <span id="typed"></span><span class="caret">▍</span>
+      </p>
       <p class="tagline">I build apps, trading tools, and AI-powered automation that turn big ideas into software people actually use.</p>
       <div class="cta">
         <a class="btn primary" href="#projects">See my work</a>
+        <a class="btn" href="assets/Farrad_Smith_Resume.pdf" target="_blank" rel="noopener">Resume ↓</a>
         <a class="btn" href="https://github.com/RichRari" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
+      <ul class="badges">
+        <li><span class="dot"></span>CompTIA Security+</li>
+        <li><span class="dot"></span>BA Cyber Security, DeVry '27</li>
+        <li><span class="dot"></span>10+ yrs IT Support</li>
+      </ul>
     </section>
 
     <section id="projects">
       <h2><span class="mono num">01.</span> Projects</h2>
+
       <article class="featured reveal">
-        <a class="featured-img" href="https://github.com/RichRari/rari-os" target="_blank" rel="noopener">
+        <a class="featured-img" href="rari-os.html">
           <img src="https://raw.githubusercontent.com/RichRari/rari-os/main/docs/screenshots/hud.png" alt="Rari OS control panel showing system vitals, threat level, agents and the AI core" loading="lazy">
         </a>
         <div class="featured-body">
@@ -54,42 +67,51 @@
             <li>22/22 self-tests passing, runs 100% locally</li>
           </ul>
           <ul class="tags"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>Claude AI</li><li>Security</li></ul>
-          <a class="btn primary" href="https://github.com/RichRari/rari-os" target="_blank" rel="noopener">View on GitHub ↗</a>
+          <div class="cta">
+            <a class="btn primary" href="rari-os.html">Read the case study →</a>
+            <a class="btn" href="https://github.com/RichRari/rari-os" target="_blank" rel="noopener">Code ↗</a>
+          </div>
         </div>
       </article>
 
       <div class="grid">
         <article class="card reveal">
-          <div class="card-top">
-            <span class="status building">In progress</span>
-          </div>
+          <div class="card-top"><span class="status building">In progress</span></div>
           <h3>Richies Trading Zone</h3>
           <p>A personal trading dashboard built on the Charles Schwab Trader API. It covers market data, watchlists, and portfolio tracking in one place.</p>
           <ul class="tags"><li>API</li><li>OAuth</li><li>Finance</li></ul>
         </article>
 
         <article class="card reveal">
-          <div class="card-top">
-            <span class="status building">In progress</span>
-          </div>
+          <div class="card-top"><span class="status building">In progress</span></div>
           <h3>Yummies2Go</h3>
           <p>A restaurant ordering app: browse the menu, place orders, and pick up or get delivery, built for a small food business.</p>
           <ul class="tags"><li>Mobile</li><li>Ordering</li><li>Small Business</li></ul>
         </article>
 
         <article class="card reveal">
-          <div class="card-top">
-            <span class="status live">Active</span>
-          </div>
+          <div class="card-top"><span class="status live">Active</span></div>
           <h3>Jarvis</h3>
           <p>My personal AI assistant. It drafts and manages email, organizes research, and handles everyday errands through automation.</p>
           <ul class="tags"><li>AI</li><li>Automation</li><li>macOS</li></ul>
         </article>
 
         <article class="card reveal">
-          <div class="card-top">
-            <span class="status live">Live</span>
-          </div>
+          <div class="card-top"><span class="status live">Lab</span></div>
+          <h3>Network Monitoring &amp; IR Lab</h3>
+          <p>A virtual small-office network built with VirtualBox, pfSense and Snort IDS to detect intrusion attempts, with Wireshark PCAP analysis to isolate compromised endpoints.</p>
+          <ul class="tags"><li>pfSense</li><li>Snort</li><li>Wireshark</li></ul>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><span class="status live">Lab</span></div>
+          <h3>Security Audit Toolkit</h3>
+          <p>Python and PowerShell scripts that scan Windows and network assets for privilege escalation and misconfigurations, checked against NIST baselines.</p>
+          <ul class="tags"><li>Python</li><li>PowerShell</li><li>NIST</li></ul>
+        </article>
+
+        <article class="card reveal">
+          <div class="card-top"><span class="status live">Live</span></div>
           <h3>This Website</h3>
           <p>A fast, dependency-free portfolio site in plain HTML, CSS, and JavaScript, hosted on GitHub Pages.</p>
           <ul class="tags"><li>HTML</li><li>CSS</li><li>GitHub Pages</li></ul>
@@ -98,11 +120,69 @@
       </div>
     </section>
 
+    <section id="skills">
+      <h2><span class="mono num">02.</span> Skills</h2>
+      <div class="skills">
+        <div class="skill-card reveal">
+          <div class="skill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <h3>Security Operations</h3>
+          <ul class="tags">
+            <li>Security+</li><li>Monitoring &amp; Detection</li><li>Alert Triage</li><li>Incident Response</li>
+            <li>File Integrity Monitoring</li><li>Snort IDS</li><li>Wireshark</li><li>pfSense</li><li>NIST</li>
+          </ul>
+        </div>
+        <div class="skill-card reveal">
+          <div class="skill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6"/><path d="M16 6l6 6-6 6"/><path d="M14 4l-4 16"/></svg>
+          </div>
+          <h3>Development</h3>
+          <ul class="tags">
+            <li>Python</li><li>FastAPI</li><li>SQLite</li><li>PowerShell</li>
+            <li>JavaScript</li><li>HTML / CSS</li><li>REST APIs</li><li>OAuth</li><li>Git</li>
+          </ul>
+        </div>
+        <div class="skill-card reveal">
+          <div class="skill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+          </div>
+          <h3>AI &amp; Automation</h3>
+          <ul class="tags">
+            <li>Claude API</li><li>AI Agents</li><li>Prompt Design</li><li>Scheduled Jobs</li><li>Workflow Automation</li>
+          </ul>
+        </div>
+        <div class="skill-card reveal">
+          <div class="skill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          </div>
+          <h3>IT &amp; Infrastructure</h3>
+          <ul class="tags">
+            <li>Help Desk</li><li>Account Provisioning</li><li>Access Control</li><li>Network Troubleshooting</li>
+            <li>Hardware Deployment</li><li>VirtualBox</li><li>macOS / Windows</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="github">
+      <h2><span class="mono num">03.</span> Live from GitHub</h2>
+      <div class="gh-stats">
+        <div class="stat reveal"><span class="stat-num" id="gh-repos">–</span><span class="stat-label">Public repos</span></div>
+        <div class="stat reveal"><span class="stat-num" id="gh-stars">–</span><span class="stat-label">Stars earned</span></div>
+        <div class="stat reveal"><span class="stat-num" id="gh-followers">–</span><span class="stat-label">Followers</span></div>
+        <div class="stat reveal"><span class="stat-num" id="gh-updated">–</span><span class="stat-label">Last push</span></div>
+      </div>
+      <div class="repo-list" id="gh-repo-list">
+        <p class="muted mono">Loading repositories…</p>
+      </div>
+    </section>
+
     <section id="about">
-      <h2><span class="mono num">02.</span> About</h2>
+      <h2><span class="mono num">04.</span> About</h2>
       <div class="about">
-        <p>I'm Rari, a builder who likes turning ideas into working software. My interests are markets and trading tech, apps for small businesses, and getting AI to take care of the repetitive parts of daily life.</p>
-        <p>Right now I'm working on:</p>
+        <p>I'm Rari, a CompTIA Security+ certified cybersecurity student at DeVry University with more than 10 years of hands-on IT support behind me. I also ran my own logistics company, where compliance, audits, and clean recordkeeping weren't optional.</p>
+        <p>These days I build tools that put SOC skills into practice: monitoring, detection, triage, and automation, with AI doing the repetitive work. Right now I'm working on:</p>
         <ul class="list">
           <li>AI-powered security monitoring with Rari OS</li>
           <li>Trading tools on top of brokerage APIs</li>
@@ -113,9 +193,13 @@
     </section>
 
     <section id="contact">
-      <h2><span class="mono num">03.</span> Contact</h2>
-      <p class="contact-text">Have a project idea or want to work together? The best way to reach me is through GitHub.</p>
-      <a class="btn primary" href="https://github.com/RichRari" target="_blank" rel="noopener">github.com/RichRari ↗</a>
+      <h2><span class="mono num">05.</span> Contact</h2>
+      <p class="contact-text">I'm open to SOC, security analyst and GRC roles, remote or in the Atlanta area. The fastest way to reach me is LinkedIn.</p>
+      <div class="cta center">
+        <a class="btn primary" href="https://www.linkedin.com/in/farradsmith" target="_blank" rel="noopener">Message me on LinkedIn ↗</a>
+        <a class="btn" href="assets/Farrad_Smith_Resume.pdf" target="_blank" rel="noopener">Download resume ↓</a>
+        <a class="btn" href="https://github.com/RichRari" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
     </section>
   </main>
 

@@ -11,6 +11,70 @@ const observer = new IntersectionObserver((entries) => {
 }, { threshold: 0.15 });
 document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
 
+// Typing roles in the hero
+(() => {
+  const el = document.getElementById("typed");
+  if (!el) return;
+  const roles = ["Security+ Certified", "SOC Analyst in Training", "AI Builder", "App Developer"];
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = roles.join(" · ");
+    return;
+  }
+  let r = 0, i = 0, deleting = false;
+  function tick() {
+    const word = roles[r];
+    i += deleting ? -1 : 1;
+    el.textContent = word.slice(0, i);
+    let delay = deleting ? 45 : 85;
+    if (!deleting && i === word.length) { deleting = true; delay = 1600; }
+    else if (deleting && i === 0) { deleting = false; r = (r + 1) % roles.length; delay = 350; }
+    setTimeout(tick, delay);
+  }
+  tick();
+})();
+
+// Live GitHub stats
+(async () => {
+  const list = document.getElementById("gh-repo-list");
+  if (!list) return;
+  const user = "RichRari";
+  const langColors = { Python: "#3572A5", JavaScript: "#f1e05a", HTML: "#e34c26", CSS: "#563d7c", TypeScript: "#3178c6", Shell: "#89e051", PowerShell: "#012456" };
+  const set = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function timeAgo(date) {
+    const s = (Date.now() - new Date(date)) / 1000;
+    const units = [["y", 31536000], ["mo", 2592000], ["d", 86400], ["h", 3600], ["m", 60]];
+    for (const [u, sec] of units) if (s >= sec) return `${Math.floor(s / sec)}${u} ago`;
+    return "just now";
+  }
+
+  try {
+    const [profile, repos] = await Promise.all([
+      fetch(`https://api.github.com/users/${user}`).then((r) => { if (!r.ok) throw r; return r.json(); }),
+      fetch(`https://api.github.com/users/${user}/repos?per_page=100&sort=pushed`).then((r) => { if (!r.ok) throw r; return r.json(); }),
+    ]);
+    const own = repos.filter((r) => !r.fork && r.name.toLowerCase() !== user.toLowerCase());
+    set("gh-repos", profile.public_repos);
+    set("gh-followers", profile.followers);
+    set("gh-stars", own.reduce((sum, r) => sum + r.stargazers_count, 0));
+    set("gh-updated", own.length ? timeAgo(own[0].pushed_at) : "–");
+
+    list.innerHTML = own.slice(0, 6).map((r) => `
+      <a class="repo reveal visible" href="${esc(r.html_url)}" target="_blank" rel="noopener">
+        <div class="repo-name">${esc(r.name)}</div>
+        <p class="repo-desc">${esc(r.description || "No description yet.")}</p>
+        <div class="repo-meta">
+          ${r.language ? `<span><span class="lang-dot" style="background:${langColors[r.language] || "#8a91a3"}"></span>${esc(r.language)}</span>` : ""}
+          <span>★ ${r.stargazers_count}</span>
+          <span>updated ${timeAgo(r.pushed_at)}</span>
+        </div>
+      </a>`).join("") || `<p class="muted">No public repositories yet.</p>`;
+  } catch {
+    list.innerHTML = `<p class="muted">Couldn't reach GitHub right now. <a class="accent" href="https://github.com/${user}" target="_blank" rel="noopener">See my profile ↗</a></p>`;
+  }
+})();
+
 // Particle constellation background
 (() => {
   const canvas = document.getElementById("particles");
